@@ -96,8 +96,9 @@ def _precision_micro_3d(y_true: np.ndarray, y_pred: np.ndarray):
     for row_ground_truth, row_prediction in zip(y_true, y_pred):
         ground_truth_set = set()
         predicted_set = set()
-        for ground_truth, prediction in zip(row_ground_truth, row_prediction):
+        for ground_truth in row_ground_truth:
             ground_truth_set.update(ground_truth)
+        for prediction in row_prediction:
             predicted_set.update(prediction)
         ground_truth_set.discard("")
         predicted_set.discard("")
@@ -192,8 +193,9 @@ def _recall_micro_3d(y_true: np.ndarray, y_pred: np.ndarray):
     for row_ground_truth, row_prediction in zip(y_true, y_pred):
         ground_truth_set = set()
         predicted_set = set()
-        for ground_truth, prediction in zip(row_ground_truth, row_prediction):
+        for ground_truth in row_ground_truth:
             ground_truth_set.update(ground_truth)
+        for prediction in row_prediction:
             predicted_set.update(prediction)
         ground_truth_set.discard("")
         predicted_set.discard("")
