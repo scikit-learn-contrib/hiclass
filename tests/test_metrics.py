@@ -214,6 +214,46 @@ def test_recall_micro_3d_np_array():
     assert 1 == recall(y_true, y_true, "micro")
 
 
+@pytest.mark.parametrize(
+    "average, expected",
+    [("micro", (4 / 5, 4 / 7, 2 / 3)), ("macro", (3 / 4, 13 / 24, 22 / 35))],
+)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("as_array", [False, True])
+def test_metrics_with_unequal_path_counts(average, expected, reverse, as_array):
+    y_true = [
+        [["R", "A", "A1"], ["R", "A", "A2"]],
+        [["R", "B", ""], ["R", "C", ""]],
+    ]
+    y_pred = [[["R", "A", "A1"]], [["R", "X", ""]]]
+    if as_array:
+        y_true, y_pred = np.array(y_true), np.array(y_pred)
+    if reverse:
+        y_true, y_pred = y_pred, y_true
+        expected = expected[1], expected[0], expected[2]
+    for metric, score in zip((precision, recall, f1), expected):
+        assert metric(y_true, y_pred, average) == approx(score)
+
+
+@pytest.mark.parametrize("average", ["micro", "macro"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_metrics_ignore_empty_path_padding(average, reverse):
+    # The shared leaf occurs on two paths but contributes only once to each set.
+    y_true = np.array([[["a", "shared"], ["b", "shared"]]])
+    y_pred = np.array([[["a", "shared"]]])
+    empty = np.array([[["", ""]]])
+    padded_true = np.concatenate((y_true, empty), axis=1)
+    padded_pred = np.concatenate((y_pred, empty, empty), axis=1)
+    expected = (1, 2 / 3, 4 / 5)
+    pairs = [(y_true, y_pred), (padded_true, padded_pred)]
+    if reverse:
+        pairs = [(prediction, truth) for truth, prediction in pairs]
+        expected = expected[1], expected[0], expected[2]
+    for truth, prediction in pairs:
+        for metric, score in zip((precision, recall, f1), expected):
+            assert metric(truth, prediction, average) == approx(score)
+
+
 def test_recall_macro_1d_list():
     y_true = [1, 2, 3, 5]
     y_pred = [1, 5, 6, 7]
