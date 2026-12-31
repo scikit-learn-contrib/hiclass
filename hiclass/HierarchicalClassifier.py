@@ -15,6 +15,7 @@ from sklearn.utils.validation import (
     _check_sample_weight,
     check_array,
     check_is_fitted,
+    has_fit_parameter,
     validate_data,
 )
 
@@ -581,6 +582,14 @@ class HierarchicalClassifier(abc.ABC):
         raise NotImplementedError(
             "Method should be implemented in the LCPN, LCPPN or LCPL"
         )
+
+    @staticmethod
+    def _fit_local_classifier(classifier, X, y, sample_weight):
+        """Pass weights only to estimators that accept them explicitly."""
+        if sample_weight is not None and has_fit_parameter(classifier, "sample_weight"):
+            classifier.fit(X, y, sample_weight=sample_weight)
+        else:
+            classifier.fit(X, y)
 
     def _save_tmp(self, name, classifier):
         if self.tmp_dir:

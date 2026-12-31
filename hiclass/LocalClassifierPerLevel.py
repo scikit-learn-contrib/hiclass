@@ -444,10 +444,7 @@ class LocalClassifierPerLevel(BaseEstimator, HierarchicalClassifier):
         unique_y = np.unique(y)
         if len(unique_y) == 1 and self.replace_classifiers:
             classifier = ConstantClassifier()
-        try:
-            classifier.fit(X, y, sample_weight)
-        except TypeError:
-            classifier.fit(X, y)
+        self._fit_local_classifier(classifier, X, y, sample_weight)
         self._save_tmp(level, classifier)
         return classifier
 
