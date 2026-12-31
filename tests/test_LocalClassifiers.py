@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
 from pyfakefs.fake_filesystem_unittest import Patcher
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
 from sklearn.utils.validation import check_is_fitted
 
 from hiclass import (
@@ -21,6 +22,29 @@ classifiers = [
     LocalClassifierPerParentNode,
     LocalClassifierPerNode,
 ]
+
+
+@pytest.mark.parametrize("classifier", classifiers)
+@pytest.mark.parametrize("sample_weight", [None, np.ones(4)])
+def test_pipeline_without_sample_weight(classifier, sample_weight):
+    clf = classifier(local_classifier=make_pipeline(LogisticRegression()))
+    X = np.array([[0], [1], [2], [3]])
+    y = np.array([["a", "x"], ["a", "x"], ["a", "y"], ["a", "y"]])
+    clf.fit(X, y, sample_weight=sample_weight)
+    assert_array_equal(clf.predict(X), y)
+
+
+@pytest.mark.parametrize("classifier", classifiers)
+@pytest.mark.parametrize(
+    "weights, expected", [([1, 1, 0, 0], "x"), ([0, 0, 1, 1], "y")]
+)
+def test_sgd_sample_weight(classifier, weights, expected):
+    # Identical features make the predicted class depend on the weights.
+    X = np.zeros((4, 1))
+    y = np.array([["a", "x"], ["a", "x"], ["a", "y"], ["a", "y"]])
+    clf = classifier(local_classifier=SGDClassifier(loss="log_loss", random_state=0))
+    clf.fit(X, y, sample_weight=np.array(weights, dtype=float))
+    assert_array_equal(clf.predict(X[:1]), [["a", expected]])
 
 
 @pytest.mark.parametrize("classifier", classifiers)
